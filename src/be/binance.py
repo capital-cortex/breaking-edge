@@ -102,21 +102,21 @@ class DataBinanceVision:
     datardy_prev_mtime: float
     
     def __init__(
-            self,
-            market_type   : Literal["futures"  , "spot"             ] = "spot"   ,
-            futures_type  : Literal["um"       , "cm"     ,""       ] = "um"     ,
-            period        : Literal["daily"    , "monthly", "live"  ] = "monthly",
-            data_type     : Literal["bookDepth", "klines" , "trades"] = "klines" ,
-            interval      : Literal["1s", "1m", "3m", "5m", "15m", "30m",
-                                    "1h", "2h", "4h", "6h",  "8h", "12h",
-                                    "1d", "3d", "1w", "1mo"] | str    = "1h"     ,
-            timestamp_bgn : str                                       = "1970-01",
-            timestamp_end : str                                       = "2170-01",
+            self                                                                ,
+            market_type  : Literal["futures"  , "spot"             ] = "spot"   ,
+            futures_type : Literal["um"       , "cm"     ,""       ] = "um"     ,
+            period       : Literal["daily"    , "monthly", "live"  ] = "monthly",
+            data_type    : Literal["bookDepth", "klines" , "trades"] = "klines" ,
+            interval     : Literal["1s", "1m", "3m", "5m", "15m", "30m",
+                                   "1h", "2h", "4h", "6h",  "8h", "12h",
+                                   "1d", "3d", "1w", "1mo"] | str    = "1h"     ,
+            timestamp_bgn: str                                       = "1970-01",
+            timestamp_end: str                                       = "2170-01",
     ) -> None:
-        if period      == "live"      : timestamp_bgn = self.TIMESTAMP_MIN; timestamp_end = self.TIMESTAMP_MAX
-        if data_type   == "bookDepth" : market_type   = "futures"; period = "daily"
-        if data_type   != "klines"    : interval      = ""
-        if market_type == "spot"      : futures_type  = ""
+        if period      == "live"     : timestamp_bgn = self.TIMESTAMP_MIN; timestamp_end = self.TIMESTAMP_MAX
+        if data_type   == "bookDepth": market_type   = "futures"; period = "daily"
+        if data_type   != "klines"   : interval      = ""
+        if market_type == "spot"     : futures_type  = ""
         self.market_type   = market_type 
         self.futures_type  = futures_type
         self.period        = period      
@@ -232,10 +232,10 @@ class DataBinanceVision:
             if self.market_type == "spot":
                 time.sleep(delay)
                 params = {
-                    "symbol"    : symbol,
-                    "interval"  : "1M"  ,
-                    "startTime" : "0"   ,
-                    "limit"     : "1"   ,
+                    "symbol"   : symbol,
+                    "interval" : "1M"  ,
+                    "startTime": "0"   ,
+                    "limit"    : "1"   ,
                 }
                 try:
                     response = requests.get(self.KLINES_API_URL, params=params, timeout=self.TIMEOUT)
@@ -247,7 +247,7 @@ class DataBinanceVision:
                     tqdm.write(f"Failed to download all data for '{symbol}':")
                     tqdm.write(f"Response ({response.status_code}): {response.json()}")
                     continue
-                first_time : int = response.json()[0][0]
+                first_time: int = response.json()[0][0]
                 timestamp_min = pd.to_datetime(first_time, unit="ms").strftime(format)
             # self.market_type == "futures"
             elif self.data_type == "bookDepth":
@@ -331,10 +331,10 @@ class DataBinanceVision:
     
     def _get_columns(self) -> list[str] | None:
         match self.data_type:
-            case "bookDepth" : return None
-            case "klines"    : return self.KLINES_COLUMNS
-            case "trades"    : return self.TRADES_COLUMNS
-            case _           : raise ValueError(f"Invalid 'data_type': Must be one of 'trades', 'klines', 'bookDepth'. Got: '{self.data_type}'.")
+            case "bookDepth": return None
+            case "klines"   : return self.KLINES_COLUMNS
+            case "trades"   : return self.TRADES_COLUMNS
+            case _          : raise ValueError(f"Invalid 'data_type': Must be one of 'trades', 'klines', 'bookDepth'. Got: '{self.data_type}'.")
     
     def _read_csv(self, symbol: str) -> pd.DataFrame:
         data_dir = self.get_dir(symbol)
@@ -394,10 +394,10 @@ class DataBinanceVision:
     
     def get_data(self, symbol: str, fromdb: bool = HAS_DUCKDB, errors: Literal["raise", "empty"] = "raise") -> pd.DataFrame:
         match self.data_type:
-            case "bookDepth" : raise NotImplementedError()
-            case "klines"    : return self.get_data_klines(symbol, fromdb, errors)
-            case "trades"    : return self.get_data_trades(symbol,         errors)
-            case _           : raise ValueError(f"Invalid 'data_type': Must be one of 'trades', 'klines', 'bookDepth'. Got: '{self.data_type}'.")
+            case "bookDepth": raise NotImplementedError()
+            case "klines"   : return self.get_data_klines(symbol, fromdb, errors)
+            case "trades"   : return self.get_data_trades(symbol,         errors)
+            case _          : raise ValueError(f"Invalid 'data_type': Must be one of 'trades', 'klines', 'bookDepth'. Got: '{self.data_type}'.")
     
     def get_data_trades(self, symbol: str, errors: Literal["raise", "empty"] = "raise") -> pd.DataFrame:
         # TODO: fromdb == True: NotImplemented
@@ -500,19 +500,19 @@ class DataBinanceVision:
         vwap = np.where(v_abs_sum > 0, vq_abs_sum / v_abs_sum, opens)
         resampled_df = pd.DataFrame(
             data = {
-                "price_open"        : opens                  ,
-                "price_high"        : highs                  ,
-                "price_low"         : lows                   ,
-                "price_close"       : closes                 ,
-                "volume_abs"        : v_abs_sum              ,
-                "volume_buy"        : v_buy_sum              ,
-                "volume_sell"       : v_abs_sum - v_buy_sum  ,
-                "time_close"        : time_close             ,
-                "volume_quote_abs"  : vq_abs_sum             ,
-                "volume_quote_buy"  : vq_buy_sum             ,
-                "volume_quote_sell" : vq_abs_sum - vq_buy_sum,
-                "trades_abs"        : t_abs_sum              ,
-                "vwap"              : vwap                   ,
+                "price_open"       : opens                  ,
+                "price_high"       : highs                  ,
+                "price_low"        : lows                   ,
+                "price_close"      : closes                 ,
+                "volume_abs"       : v_abs_sum              ,
+                "volume_buy"       : v_buy_sum              ,
+                "volume_sell"      : v_abs_sum - v_buy_sum  ,
+                "time_close"       : time_close             ,
+                "volume_quote_abs" : vq_abs_sum             ,
+                "volume_quote_buy" : vq_buy_sum             ,
+                "volume_quote_sell": vq_abs_sum - vq_buy_sum,
+                "trades_abs"       : t_abs_sum              ,
+                "vwap"             : vwap                   ,
             },
             index = time_open
         )
@@ -534,10 +534,10 @@ class DataBinanceVision:
         timestamps_end = timestamps_end if isinstance(timestamps_end, list) else [timestamps_end]
         assert len(symbols) == len(timestamps_bgn) == len(timestamps_end), "Invalid args: Lists must have same length."
         match self.data_type:
-            case "bookDepth" : raise NotImplementedError()
-            case "klines"    : self._migrate_data_klines(symbols, timestamps_bgn, timestamps_end)
-            case "trades"    : raise NotImplementedError()
-            case _           : raise ValueError(f"Invalid 'data_type': Must be one of 'trades', 'klines', 'bookDepth'. Got: '{self.data_type}'.")
+            case "bookDepth": raise NotImplementedError()
+            case "klines"   : self._migrate_data_klines(symbols, timestamps_bgn, timestamps_end)
+            case "trades"   : raise NotImplementedError()
+            case _          : raise ValueError(f"Invalid 'data_type': Must be one of 'trades', 'klines', 'bookDepth'. Got: '{self.data_type}'.")
     
     def _migrate_data_klines(
             self                     ,
@@ -593,16 +593,16 @@ class BinanceApiHelper():
     RECV_WINDOW   = 60000   # in ms
     PRECISION_USD =     2   # digits after point
     
-    client                   : Client
-    exchange_info            : dict[str, Any]
-    time_factor              : float
-    last_request_time        : float
-    timestamp_offset_seconds : float
+    client                  : Client
+    exchange_info           : dict[str, Any]
+    time_factor             : float
+    last_request_time       : float
+    timestamp_offset_seconds: float
     
     def __init__(
             self                          ,
-            api_key    : str | None = None,
-            api_secret : str | None = None,
+            api_key   : str | None = None,
+            api_secret: str | None = None,
     ) -> None:
         if not api_key or not api_secret:
             print("Running with public binance api client.")
@@ -665,12 +665,12 @@ class BinanceApiHelper():
             before_sleep = lambda s: print(f"Retrying ({s.attempt_number}/9) ..."),
     )
     def get_klines_df(
-            self                               ,
-            symbol     : str                   ,
-            interval   : str                   ,
-            limit      : int        = API_LIMIT,
-            start_time : int | None = None     ,
-            end_time   : int | None = None     ,
+            self                              ,
+            symbol    : str                   ,
+            interval  : str                   ,
+            limit     : int        = API_LIMIT,
+            start_time: int | None = None     ,
+            end_time  : int | None = None     ,
     ) -> pd.DataFrame:
         try:
             raw_klines = self.client_get_klines(symbol=symbol, interval=interval, limit=limit, startTime=start_time, endTime=end_time)
@@ -683,13 +683,13 @@ class BinanceApiHelper():
     # Binance Trades Data Handlers
     @staticmethod
     def _dicts_to_df(dicts: list[dict[str, Any]]) -> pd.DataFrame:
-        new_data : list[dict[str, Any]] = [
+        new_data: list[dict[str, Any]] = [
             {
-                "id"           :       t["id"          ] ,
-                "price"        : float(t["price"       ]),
-                "qty"          : float(t["qty"         ]),
-                "time"         :       t["time"        ] ,
-                "isBuyerMaker" :       t["isBuyerMaker"] ,
+                "id"          :       t["id"          ] ,
+                "price"       : float(t["price"       ]),
+                "qty"         : float(t["qty"         ]),
+                "time"        :       t["time"        ] ,
+                "isBuyerMaker":       t["isBuyerMaker"] ,
             }
             for t in dicts
         ]
@@ -698,13 +698,13 @@ class BinanceApiHelper():
         return new_rows_df
     
     def get_historical_trades_save(
-            self                                    ,
-            symbol       : str                      ,
-            limit        : int        = API_LIMIT   ,
-            from_id      : int | None = None        ,
-            request_freq : float      = REQUEST_FREQ,
-            tries        : int        = 45*2        ,
-            delay        : int        = 30          ,
+            self                                   ,
+            symbol      : str                      ,
+            limit       : int        = API_LIMIT   ,
+            from_id     : int | None = None        ,
+            request_freq: float      = REQUEST_FREQ,
+            tries       : int        = 45*2        ,
+            delay       : int        = 30          ,
     ) -> list[dict[str, Any]]:
         trades  = []
         attempt = 0
@@ -743,11 +743,11 @@ class BinanceApiHelper():
         return trades
     
     def preload_trades(
-            self                                      ,
-            symbol        : str                       ,
-            interval      : str                       ,
-            history_bars  : int                       ,
-            df_index_last : pd.Timestamp | None = None,
+            self                                     ,
+            symbol       : str                       ,
+            interval     : str                       ,
+            history_bars : int                       ,
+            df_index_last: pd.Timestamp | None = None,
     ) -> pd.DataFrame:
         if df_index_last is None:
             epoch_time = self.get_binance_datetime().timestamp() - pd.Timedelta(interval).total_seconds() * history_bars
@@ -757,11 +757,11 @@ class BinanceApiHelper():
         
         columns = ["id", "price", "qty", "time", "isBuyerMaker"]
         dtypes = {
-            "id"           : "uint64" ,
-            "price"        : "float32",
-            "qty"          : "float32",
-            "time"         : "uint64" ,
-            "isBuyerMaker" : "bool"   ,
+            "id"          : "uint64" ,
+            "price"       : "float32",
+            "qty"         : "float32",
+            "time"        : "uint64" ,
+            "isBuyerMaker": "bool"   ,
         }
         trade_df = pd.DataFrame({col: pd.Series(dtype=dtypes[col]) for col in columns})
         trade_df.set_index("id", inplace=True)
@@ -801,13 +801,13 @@ class BinanceApiHelper():
         return trade_df
     
     def update_trades(
-            self                                ,
-            symbol        : str                 ,
-            interval      : str                 ,
-            df_index_last : pd.Timestamp        ,
-            trade_df      : pd.DataFrame        ,
-            request_freq  : float = REQUEST_FREQ,
-            warn          : bool  = True        ,
+            self                               ,
+            symbol       : str                 ,
+            interval     : str                 ,
+            df_index_last: pd.Timestamp        ,
+            trade_df     : pd.DataFrame        ,
+            request_freq : float = REQUEST_FREQ,
+            warn         : bool  = True        ,
     ) -> pd.DataFrame:       
         # append new trades
         trade_id = trade_df.index[-1] + 1
@@ -844,9 +844,9 @@ class BinanceApiHelper():
         trade_df_copy["qty_sell"] = trade_df_copy["qty"].where( trade_df_copy["isBuyerMaker"], 0)
         
         resampled_df = trade_df_copy.resample(interval).apply({
-            "price"    : ["first", "max", "min", "last"],  # Open, High, Low, Close
-            "qty_buy"  : "sum",
-            "qty_sell" : "sum",
+            "price"   : ["first", "max", "min", "last"],  # Open, High, Low, Close
+            "qty_buy" : "sum",
+            "qty_sell": "sum",
         })
         
         # Rename columns for clarity
@@ -906,12 +906,12 @@ class BinanceApiHelper():
             raise e
     
     def create_entry_order(
-            self                                  ,
-            symbol      : str                     ,
-            side        : Literal["BUY", "SELL"]  ,
-            qty_asset   : str | None = None       ,
-            qty_usd     : str | None = None       ,
-            recv_window : int        = RECV_WINDOW,
+            self                                 ,
+            symbol     : str                     ,
+            side       : Literal["BUY", "SELL"]  ,
+            qty_asset  : str | None = None       ,
+            qty_usd    : str | None = None       ,
+            recv_window: int        = RECV_WINDOW,
     ) -> dict[str, Any]:
         return self.execute_with_time_error_retry(
             self.client_create_order   ,
@@ -924,11 +924,11 @@ class BinanceApiHelper():
         )
     
     def create_unentry_order(
-            self                                ,
-            symbol      : str                   ,
-            side        : Literal["BUY", "SELL"],
-            qty_asset   : str                   ,
-            recv_window : int = RECV_WINDOW     ,
+            self                               ,
+            symbol     : str                   ,
+            side       : Literal["BUY", "SELL"],
+            qty_asset  : str                   ,
+            recv_window: int = RECV_WINDOW     ,
     ) -> dict[str, Any]:
         precision   = self.get_quantity_precision(symbol)
         qty_asset_f = round(float(qty_asset), precision)
@@ -943,13 +943,13 @@ class BinanceApiHelper():
         )
     
     def create_exit_order(
-            self                                ,
-            symbol      : str                   ,
-            side        : Literal["BUY", "SELL"],
-            qty_asset   : str                   ,
-            sl_price    : str                   ,
-            tp_price    : str                   ,
-            recv_window : int = RECV_WINDOW     ,
+            self                               ,
+            symbol     : str                   ,
+            side       : Literal["BUY", "SELL"],
+            qty_asset  : str                   ,
+            sl_price   : str                   ,
+            tp_price   : str                   ,
+            recv_window: int = RECV_WINDOW     ,
     ) -> dict[str, Any]:
         precision   = self.get_quantity_precision(symbol)
         qty_asset_f = round(float(qty_asset), precision)
@@ -979,17 +979,17 @@ class BinanceApiHelper():
         )
     
     def enter_trade_save(
-            self                                  ,
-            symbol        : str                   ,
-            side          : Literal["BUY", "SELL"],
-            qty_asset     : float | None          ,
-            qty_usd       : float | None          ,
-            sl_price      : str                   ,
-            tp_price      : str                   ,
-            recv_window   : int = RECV_WINDOW     ,
-            precision_usd : int = PRECISION_USD   ,
-            revert_tries  : int = 30              ,
-            delay         : int = 30              ,
+            self                                 ,
+            symbol       : str                   ,
+            side         : Literal["BUY", "SELL"],
+            qty_asset    : float | None          ,
+            qty_usd      : float | None          ,
+            sl_price     : str                   ,
+            tp_price     : str                   ,
+            recv_window  : int = RECV_WINDOW     ,
+            precision_usd: int = PRECISION_USD   ,
+            revert_tries : int = 30              ,
+            delay        : int = 30              ,
     ) -> tuple[dict[str, Any], dict[str, Any]] | None:
         reverse_side = "BUY" if side == "SELL" else "SELL"
         precision = self.get_quantity_precision(symbol)
@@ -1042,14 +1042,14 @@ class BinanceApiHelper():
         )
     
     def get_order_save(
-            self                           ,
-            symbol      : str              ,
-            order_id    : int              ,
-            recv_window : int = RECV_WINDOW,
-            tries       : int = 45*2       ,
-            delay       : int = 30         ,
+            self                          ,
+            symbol     : str              ,
+            order_id   : int              ,
+            recv_window: int = RECV_WINDOW,
+            tries      : int = 45*2       ,
+            delay      : int = 30         ,
     ) -> dict[str, Any]:
-        order : dict[str, Any] = {}
+        order: dict[str, Any] = {}
         attempt = 0
         for attempt in range(1, tries + 1):
             try:
@@ -1085,29 +1085,29 @@ class BinanceApiHelper():
     
     # Function to log trades
     def log_trade( 
-            self                     ,
-            log_path : str           ,
-            order    : dict[str, Any],
-            trade_id : int           ,
-            symbol   : str           ,
-            sl_price : str = "NA"    ,
-            tp_price : str = "NA"    ,
+            self                    ,
+            log_path: str           ,
+            order   : dict[str, Any],
+            trade_id: int           ,
+            symbol  : str           ,
+            sl_price: str = "NA"    ,
+            tp_price: str = "NA"    ,
     ) -> None:
         is_entry         = "STOP_LOSS" not in order["type"] and "TAKE_PROFIT" not in order["type"]
-        trade_time : int = order["transactTime" if is_entry else "updateTime"]
+        trade_time: int = order["transactTime" if is_entry else "updateTime"]
         datetime         = str(pd.to_datetime(trade_time * self.time_factor, unit="s").round("ms"))
         if len(datetime) != 26:
             datetime += "." + "0" * (26 - 1 - len(datetime))
-        fill : dict[str, Any] = {
-            "time"      : datetime                    ,
-            "order_id"  : order["orderId"]            ,
-            "trade_id"  : trade_id                    ,
-            "symbol"    : symbol                      ,
-            "side"      : order["side"]               ,
-            "qty"       : order["executedQty"]        ,
-            "quote_qty" : order["cummulativeQuoteQty"],
-            "sl_price"  : sl_price                    ,
-            "tp_price"  : tp_price                    ,
+        fill: dict[str, Any] = {
+            "time"     : datetime                    ,
+            "order_id" : order["orderId"]            ,
+            "trade_id" : trade_id                    ,
+            "symbol"   : symbol                      ,
+            "side"     : order["side"]               ,
+            "qty"      : order["executedQty"]        ,
+            "quote_qty": order["cummulativeQuoteQty"],
+            "sl_price" : sl_price                    ,
+            "tp_price" : tp_price                    ,
         }
         line = ",".join(str(v) for v in fill.values())
         print(line.replace(",", ", "))
@@ -1215,7 +1215,7 @@ class Kliner():
         for interval in self.intervals:
             if bar_time != datetime.floor(utils.interval_to_freq(interval)).timestamp():
                 continue
-            failed_symbols : list[str] = []
+            failed_symbols: list[str] = []
             for symbol in self.interval_symbols[interval]:
                 if self.symbol_intervals[symbol][0] == interval:
                     # update klines
