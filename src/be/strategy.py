@@ -177,7 +177,7 @@ def visualize_evaluation(
     fee_pct [%/(one-way)], swap_*_ppa [%/a]
     """
     pnls = evaluate_strategy(prices, strategy, fee_pct, swap_long_ppa, swap_short_ppa, compound_pct, sl_pct, tp_pct, adjust_neg_sltp, reentry)
-    line, = plt.plot(pnls.equity, linewidth=0.5, label="_nolegend_") # type: ignore
+    line, = plt.plot(pnls.pnl, linewidth=0.5, label="_nolegend_") # type: ignore
     plt.plot(pnls.rpnl, linewidth=1.0, color=line.get_color()) # type: ignore
     plt.title("PnL Visualization") # type: ignore
     plt.xlabel("Time") # type: ignore
@@ -234,34 +234,34 @@ def get_strategy_probs(
     strategy.index = probs.index
     return strategy
 
-def sharpe_ratio(equity: pd.Series) -> float:
-    equity = equity.dropna()
-    if len(equity) < 3:
+def sharpe_ratio(pnl: pd.Series) -> float:
+    pnl = pnl.dropna()
+    if len(pnl) < 3:
         return np.nan
-    equity = equity - equity.iloc[0]
-    assert isinstance(equity.index, pd.DatetimeIndex), "equity.index must be of type DatetimeIndex."
-    returns = equity.diff().dropna()
+    pnl = pnl - pnl.iloc[0]
+    assert isinstance(pnl.index, pd.DatetimeIndex), "pnl.index must be of type DatetimeIndex."
+    returns = pnl.diff().dropna()
     returns_std = returns.std()
     if returns_std == 0.0:
         return np.nan
-    interval_seconds = equity.index.to_series().diff().mean().total_seconds()
+    interval_seconds = pnl.index.to_series().diff().mean().total_seconds()
     periods_per_year = (365.2422 * 86400.0) / interval_seconds
     return (returns.mean() / returns_std) * float(np.sqrt(periods_per_year))
 
-def calmar_ratio(equity: pd.Series) -> float:
-    equity = equity.dropna()
-    if len(equity) < 2:
+def calmar_ratio(pnl: pd.Series) -> float:
+    pnl = pnl.dropna()
+    if len(pnl) < 2:
         return np.nan
-    equity = equity - equity.iloc[0]
-    assert isinstance(equity.index, pd.DatetimeIndex), "equity.index must be of type DatetimeIndex."
-    interval_seconds = equity.index.to_series().diff().mean().total_seconds()
-    max_dd = (equity.cummax() - equity).max()
+    pnl = pnl - pnl.iloc[0]
+    assert isinstance(pnl.index, pd.DatetimeIndex), "pnl.index must be of type DatetimeIndex."
+    interval_seconds = pnl.index.to_series().diff().mean().total_seconds()
+    max_dd = (pnl.cummax() - pnl).max()
     if max_dd == 0.0:
         return np.nan
-    years = interval_seconds / (365.2422 * 86400.0) * len(equity)
+    years = interval_seconds / (365.2422 * 86400.0) * len(pnl)
     if years == 0.0:
         return np.nan
-    annual_return = equity.iloc[-1] / years
+    annual_return = pnl.iloc[-1] / years
     return annual_return / max_dd
 
 def robust_score(func: Callable[[pd.Series], float], equities: pd.DataFrame, penalty: float = 0.5) -> float:
@@ -287,7 +287,7 @@ def _evaluate_strategy_core(
         reentry_mode    : int                                         ,
 ) -> np.ndarray[tuple[int, int], np.dtype[np.float64]]:
     n = len(closes)
-    out = np.zeros((n, 2), dtype=np.float64) # [rpnl, equity]
+    out = np.zeros((n, 2), dtype=np.float64) # [rpnl, pnl]
     
     realized_pnl  = 0.0
     current_qty   = 0.0
@@ -386,7 +386,7 @@ def _evaluate_strategy_core(
             realized_pnl -= abs(qty_delta) * fee
             current_qty   = target_qty
         
-        # 6. Mark-to-Market Equity Curve
+        # 6. Mark-to-Market PnL Curve
         unrealized_pnl = 0.0
         if current_qty != 0:
             unrealized_ret = (closes[t] - price_entry) / price_entry
@@ -468,12 +468,12 @@ def evaluate_strategy(
         reentry_mode   ,
     )
 
-    rpnl_arr   = results[:, 0]
-    equity_arr = results[:, 1]
+    rpnl_arr = results[:, 0]
+    pnl_arr  = results[:, 1]
         
     return pd.DataFrame({
-            "equity" : equity_arr,
-            "rpnl"   : rpnl_arr,
-            "upnl"   : equity_arr - rpnl_arr,
+            "pnl"  : pnl_arr,
+            "rpnl" : rpnl_arr,
+            "upnl" : pnl_arr - rpnl_arr,
         }, index=prices.index
     )
