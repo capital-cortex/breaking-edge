@@ -412,7 +412,7 @@ def evaluate_strategy(
     """
     fee_pct [%/(one-way)], swap_*_ppa [%/a]
     Evaluates a trading strategy with position sizing, fees, swaps, and SL/TP logic.
-    Node: SL alwaays has priority over TP if both are hit in the same bar.
+    Note: SL always has priority over TP if both are hit in the same bar.
     """
     if strategy is None:
         assert isinstance(prices, pd.DataFrame), "Invalid arg: 'prices' must be DataFrame if 'strategy' is not provided with args."
