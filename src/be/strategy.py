@@ -80,11 +80,11 @@ def generate_soft_targets(
 
 """
 def optimal_strategy_c(
-        src_path : str  ,
-        fee      : float,
-        swap     : float,
-        noise    : float,
-        runs     : int  ,
+        src_path: str  ,
+        fee     : float,
+        swap    : float,
+        noise   : float,
+        runs    : int  ,
 ) -> dict:
     dst_path = f".strategy.{time.perf_counter_ns()}.csv"
     orig_dir = os.getcwd()
@@ -101,8 +101,8 @@ def optimal_strategy_c(
 
 #%%
 def visualize_strategy(
-        prices   : pd.Series,
-        strategy : pd.Series,
+        prices  : pd.Series,
+        strategy: pd.Series,
 ) -> None:
     index = cast(np.typing.NDArray[Any], mdates.date2num(prices.index)) # type: ignore
     x = np.array(index)
@@ -111,8 +111,8 @@ def visualize_strategy(
     assert not np.isnan(strategy).any(), "Strategy contains nans"
     strategy_abs_max = np.max(np.abs(strategy_arr))
     idx_bgn = 0
-    lines : list[np.ndarray[tuple[int, ...], Any]] = []
-    cs : list[list[float]]= []
+    lines: list[np.ndarray[tuple[int, ...], Any]] = []
+    cs   : list[list[float]                     ] = []
     for i in range(len(prices) - 1):
         if strategy_arr[i] == strategy_arr[i + 1] and i + 1 != len(prices) - 1:
             continue
@@ -138,15 +138,15 @@ def visualize_strategy(
     plt.grid(True, "both") # type: ignore
 
 def visualize_probs(
-        prices : pd.Series ,
-        probs  : np.ndarray[tuple[int, int, int], Any],
+        prices: pd.Series ,
+        probs : np.ndarray[tuple[int, int, int], Any],
 ) -> None:
     x = prices.index
     p = prices.values
     assert len(prices) == len(probs), "Prices and strategy must have same length"
     n = len(p)
     for t in range(n - 1):
-        color : list[float] = [
+        color: list[float] = [
             np.clip(probs[t][0] * (1 - probs[t][1]), 0.0, 1.0),
             np.clip(probs[t][2] * (1 - probs[t][1]), 0.0, 1.0),
             0.0
@@ -162,16 +162,16 @@ def visualize_probs(
     plt.grid() # type: ignore
 
 def visualize_evaluation(
-        prices          : pd.Series | pd.DataFrame            ,
-        strategy        : pd.Series | None          =     None,
-        fee_pct         : float                     =      0.1, # %/(one-way)
-        swap_long_ppa   : float                     =     22.0, # %/a
-        swap_short_ppa  : float                     =     12.0, # %/a
-        compound_pct    : float                     =      0.0, # %
-        sl_pct          : float | None              =     None, # %
-        tp_pct          : float | None              =     None, # %
-        adjust_neg_sltp : bool                      =     True,
-        reentry         : Literal["change", "next"] = "change",
+        prices         : pd.Series | pd.DataFrame            ,
+        strategy       : pd.Series | None          =     None,
+        fee_pct        : float                     =      0.1, # %/(one-way)
+        swap_long_ppa  : float                     =     22.0, # %/a
+        swap_short_ppa : float                     =     12.0, # %/a
+        compound_pct   : float                     =      0.0, # %
+        sl_pct         : float | None              =     None, # %
+        tp_pct         : float | None              =     None, # %
+        adjust_neg_sltp: bool                      =     True,
+        reentry        : Literal["change", "next"] = "change",
 ) -> pd.DataFrame:
     """
     fee_pct [%/(one-way)], swap_*_ppa [%/a]
@@ -187,9 +187,9 @@ def visualize_evaluation(
 
 class SchmittTrigger3Level:
     def __init__(
-            self,
-            neg_thresholds : tuple[float, float],
-            pos_thresholds : tuple[float, float],
+            self                               ,
+            neg_thresholds: tuple[float, float],
+            pos_thresholds: tuple[float, float],
     ) -> None:
         self.n_outer, self.n_inner = neg_thresholds
         self.p_inner, self.p_outer = pos_thresholds
@@ -210,9 +210,9 @@ class SchmittTrigger3Level:
         return self.state
 
 def get_strategy_schmitt(
-        signal          : pd.Series,
-        threshold_lower : float,
-        threshold_upper : float,
+        signal         : pd.Series,
+        threshold_lower: float    ,
+        threshold_upper: float    ,
 ) -> pd.Series:
     strategy = signal.values
     assert strategy.ndim == 1, "Input must be 1D"
@@ -221,8 +221,8 @@ def get_strategy_schmitt(
     return pd.Series(strategy, index=signal.index).rename("strategy")
 
 def get_strategy_probs(
-        probs : pd.DataFrame,
-        p     : float,
+        probs: pd.DataFrame,
+        p    : float       ,
 ) -> pd.Series:
     strategy = probs.values
     assert strategy.ndim == 2 and strategy.shape[1] == 3, "Input must be 2D with shape (n, 3)"
@@ -272,19 +272,19 @@ def robust_score(func: Callable[[pd.Series], float], equities: pd.DataFrame, pen
 
 @njit(cache=True, boundscheck=False) # type: ignore
 def _evaluate_strategy_core(
-        closes          : np.ndarray[tuple[int], np.dtype[np.float64]],
-        highs           : np.ndarray[tuple[int], np.dtype[np.float64]],
-        lows            : np.ndarray[tuple[int], np.dtype[np.float64]],
-        strategy        : np.ndarray[tuple[int], np.dtype[np.float64]],
-        bar_seconds     : np.ndarray[tuple[int], np.dtype[np.float64]],
-        fee             : float                                       ,
-        swap_long       : float                                       ,
-        swap_short      : float                                       ,
-        compound        : float                                       ,
-        sl              : float                                       ,
-        tp              : float                                       ,
-        adjust_neg_sltp : bool                                        ,
-        reentry_mode    : int                                         ,
+        closes         : np.ndarray[tuple[int], np.dtype[np.float64]],
+        highs          : np.ndarray[tuple[int], np.dtype[np.float64]],
+        lows           : np.ndarray[tuple[int], np.dtype[np.float64]],
+        strategy       : np.ndarray[tuple[int], np.dtype[np.float64]],
+        bar_seconds    : np.ndarray[tuple[int], np.dtype[np.float64]],
+        fee            : float                                       ,
+        swap_long      : float                                       ,
+        swap_short     : float                                       ,
+        compound       : float                                       ,
+        sl             : float                                       ,
+        tp             : float                                       ,
+        adjust_neg_sltp: bool                                        ,
+        reentry_mode   : int                                         ,
 ) -> np.ndarray[tuple[int, int], np.dtype[np.float64]]:
     n = len(closes)
     out = np.zeros((n, 2), dtype=np.float64) # [rpnl, pnl]
@@ -398,16 +398,16 @@ def _evaluate_strategy_core(
     return out
 
 def evaluate_strategy(
-        prices          : pd.Series | pd.DataFrame            ,
-        strategy        : pd.Series | None          =     None,
-        fee_pct         : float                     =      0.1, # %/(one-way)
-        swap_long_ppa   : float                     =     22.0, # %/a
-        swap_short_ppa  : float                     =     12.0, # %/a
-        compound_pct    : float                     =      0.0, # %
-        sl_pct          : float | None              =     None, # %
-        tp_pct          : float | None              =     None, # %
-        adjust_neg_sltp : bool                      =     True,
-        reentry         : Literal["change", "next"] = "change",
+        prices         : pd.Series | pd.DataFrame            ,
+        strategy       : pd.Series | None          =     None,
+        fee_pct        : float                     =      0.1, # %/(one-way)
+        swap_long_ppa  : float                     =     22.0, # %/a
+        swap_short_ppa : float                     =     12.0, # %/a
+        compound_pct   : float                     =      0.0, # %
+        sl_pct         : float | None              =     None, # %
+        tp_pct         : float | None              =     None, # %
+        adjust_neg_sltp: bool                      =     True,
+        reentry        : Literal["change", "next"] = "change",
 ) -> pd.DataFrame:
     """
     fee_pct [%/(one-way)], swap_*_ppa [%/a]
@@ -415,8 +415,8 @@ def evaluate_strategy(
     Node: SL alwaays has priority over TP if both are hit in the same bar.
     """
     if strategy is None:
-        assert isinstance(prices, pd.DataFrame), "Invalid arg: 'prices' must be DataFrame if 'strategy' is not provided."
-        assert "strategy" in prices, "Invalid arg: 'prices' must contain 'strategy' column if not provided with args."
+        assert isinstance(prices, pd.DataFrame), "Invalid arg: 'prices' must be DataFrame if 'strategy' is not provided with args."
+        assert "strategy" in prices            , "Invalid arg: 'prices' must contain 'strategy' column if not provided with args."
         strategy = prices.strategy
     assert (prices.index == strategy.index).all(), "Invalid data: Prices and strategy must have the same index."
     if isinstance(prices, pd.DataFrame):
@@ -472,8 +472,8 @@ def evaluate_strategy(
     pnl_arr  = results[:, 1]
         
     return pd.DataFrame({
-            "pnl"  : pnl_arr,
-            "rpnl" : rpnl_arr,
-            "upnl" : pnl_arr - rpnl_arr,
+            "pnl" : pnl_arr,
+            "rpnl": rpnl_arr,
+            "upnl": pnl_arr - rpnl_arr,
         }, index=prices.index
     )
