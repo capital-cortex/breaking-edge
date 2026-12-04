@@ -24,7 +24,8 @@ def optimal_strategy(
         swap_ppa: float = 20.0, # %/a
 ) -> list[int]:
     """
-    fee_pct [%/(one-way)], swap_ppa [%/a]
+    `fee_pct` [%/(one-way)]\n
+    `swap_ppa` [%/a]
     """
     bar_seconds = utils.get_bar_seconds(prices)
     fee         = fee_pct  * 0.01
@@ -174,7 +175,8 @@ def visualize_evaluation(
         reentry        : Literal["change", "next"] = "change",
 ) -> pd.DataFrame:
     """
-    fee_pct [%/(one-way)], swap_*_ppa [%/a]
+    `fee_pct` [%/(one-way)]\n
+    `swap_*_ppa` [%/a]
     """
     pnls = evaluate_strategy(prices, strategy, fee_pct, swap_long_ppa, swap_short_ppa, compound_pct, sl_pct, tp_pct, adjust_neg_sltp, reentry)
     line, = plt.plot(pnls.pnl, linewidth=0.5, label="_nolegend_") # type: ignore
@@ -410,8 +412,9 @@ def evaluate_strategy(
         reentry        : Literal["change", "next"] = "change",
 ) -> pd.DataFrame:
     """
-    fee_pct [%/(one-way)], swap_*_ppa [%/a]
-    Evaluates a trading strategy with position sizing, fees, swaps, and SL/TP logic.
+    `fee_pct` [%/(one-way)]\n
+    `swap_*_ppa` [%/a]\n
+    Evaluates a trading strategy with position sizing, fees, swaps, and SL/TP logic.\n
     Note: SL always has priority over TP if both are hit in the same bar.
     """
     if strategy is None:
