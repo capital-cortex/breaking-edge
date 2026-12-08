@@ -162,31 +162,6 @@ def visualize_probs(
     plt.ylabel("Price") # type: ignore
     plt.grid() # type: ignore
 
-def visualize_evaluation(
-        prices         : pd.Series | pd.DataFrame            ,
-        strategy       : pd.Series | None          =     None,
-        fee_pct        : float                     =      0.1, # %/(one-way)
-        swap_long_ppa  : float                     =     22.0, # %/a
-        swap_short_ppa : float                     =     12.0, # %/a
-        compound_pct   : float                     =      0.0, # %
-        sl_pct         : float | None              =     None, # %
-        tp_pct         : float | None              =     None, # %
-        adjust_neg_sltp: bool                      =     True,
-        reentry        : Literal["change", "next"] = "change",
-) -> pd.DataFrame:
-    """
-    `fee_pct` [%/(one-way)]\n
-    `swap_*_ppa` [%/a]
-    """
-    pnls = evaluate_strategy(prices, strategy, fee_pct, swap_long_ppa, swap_short_ppa, compound_pct, sl_pct, tp_pct, adjust_neg_sltp, reentry)
-    line, = plt.plot(pnls.pnl, linewidth=0.5, label="_nolegend_") # type: ignore
-    plt.plot(pnls.rpnl, linewidth=1.0, color=line.get_color()) # type: ignore
-    plt.title("PnL Visualization") # type: ignore
-    plt.xlabel("Time") # type: ignore
-    plt.ylabel("PnL") # type: ignore
-    plt.grid() # type: ignore
-    return pnls
-
 class SchmittTrigger3Level:
     def __init__(
             self                               ,
@@ -273,7 +248,7 @@ def robust_score(func: Callable[[pd.Series], float], equities: pd.DataFrame, pen
     return score_median - penalty * score_std
 
 @njit(cache=True, boundscheck=False) # type: ignore
-def _evaluate_strategy_core(
+def _backtest_core(
         closes         : np.ndarray[tuple[int], np.dtype[np.float64]],
         highs          : np.ndarray[tuple[int], np.dtype[np.float64]],
         lows           : np.ndarray[tuple[int], np.dtype[np.float64]],
@@ -399,7 +374,7 @@ def _evaluate_strategy_core(
     
     return out
 
-def evaluate_strategy(
+def backtest(
         prices         : pd.Series | pd.DataFrame            ,
         strategy       : pd.Series | None          =     None,
         fee_pct        : float                     =      0.1, # %/(one-way)
@@ -410,11 +385,12 @@ def evaluate_strategy(
         tp_pct         : float | None              =     None, # %
         adjust_neg_sltp: bool                      =     True,
         reentry        : Literal["change", "next"] = "change",
+        plot           : bool                      =    False,
 ) -> pd.DataFrame:
     """
     `fee_pct` [%/(one-way)]\n
     `swap_*_ppa` [%/a]\n
-    Evaluates a trading strategy with position sizing, fees, swaps, and SL/TP logic.\n
+    Backtests a trading strategy with position sizing, fees, swaps, and SL/TP logic.\n
     Note: SL always has priority over TP if both are hit in the same bar.
     """
     if strategy is None:
@@ -439,7 +415,7 @@ def evaluate_strategy(
     
     if swap_long_ppa or swap_short_ppa:
         assert pd.api.types.is_datetime64_any_dtype(closes.index), "Invalid arg: 'prices.index' must be of type DatetimeIndex for swap calculations."
-
+    
     bar_seconds = utils.get_bar_seconds(closes)
     
     closes_arr   =   closes.to_numpy(dtype=np.float64, copy=True)
@@ -455,7 +431,7 @@ def evaluate_strategy(
     tp = tp_pct * 0.01 if tp_pct is not None else np.nan
     reentry_mode = 0 if reentry == "change" else 1
     
-    results = _evaluate_strategy_core(
+    results = _backtest_core(
         closes_arr     ,
         highs_arr      ,
         lows_arr       ,
@@ -470,13 +446,23 @@ def evaluate_strategy(
         adjust_neg_sltp,
         reentry_mode   ,
     )
-
+    
     rpnl_arr = results[:, 0]
     pnl_arr  = results[:, 1]
         
-    return pd.DataFrame({
+    pnls = pd.DataFrame({
             "pnl" : pnl_arr,
             "rpnl": rpnl_arr,
             "upnl": pnl_arr - rpnl_arr,
         }, index=prices.index
     )
+    
+    if plot:
+        ax = plt.gca()
+        line, = ax.plot(pnls.pnl , linewidth=0.5, label="_nolegend_"    ) # type: ignore
+        _     = ax.plot(pnls.rpnl, linewidth=1.0, color=line.get_color()) # type: ignore
+        plt.xlabel("Time") # type: ignore
+        plt.ylabel("PnL") # type: ignore
+        plt.grid() # type: ignore
+    
+    return pnls
