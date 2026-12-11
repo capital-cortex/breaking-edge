@@ -381,16 +381,22 @@ class DataBinanceVision:
         return df
     
     @staticmethod
-    def trades_clean_columns(df: pd.DataFrame, columns: list[str] = TRADES_CLEAN_COLUMNS) -> pd.DataFrame:
+    def clean_columns_trades(df: pd.DataFrame, columns: list[str] = TRADES_CLEAN_COLUMNS) -> pd.DataFrame:
         df["volume"      ] = df.volume       * (-df.is_sell.astype(float) * 2.0 + 1.0)
         df["volume_quote"] = df.volume_quote * (-df.is_sell.astype(float) * 2.0 + 1.0)
         return df[columns]
     
     @staticmethod
-    def klines_clean_columns(df: pd.DataFrame, columns: list[str] = KLINES_CLEAN_COLUMNS) -> pd.DataFrame:
+    def clean_columns_klines(df: pd.DataFrame, columns: list[str] = KLINES_CLEAN_COLUMNS) -> pd.DataFrame:
         df["volume_sell"      ] = df.volume_abs       - df.volume_buy
         df["volume_quote_sell"] = df.volume_quote_abs - df.volume_quote_buy
         return df[columns]
+    
+    def clean_columns(self, df: pd.DataFrame, columns: list[str] | None = None) -> pd.DataFrame:
+        match self.data_type:
+            case "bookDepth": raise NotImplementedError()
+            case "klines"   : return self.clean_columns_klines(df, columns if columns is not None else self.KLINES_CLEAN_COLUMNS)
+            case "trades"   : return self.clean_columns_trades(df, columns if columns is not None else self.TRADES_CLEAN_COLUMNS)
     
     def get_data(self, symbol: str, fromdb: bool = HAS_DUCKDB, errors: Literal["raise", "empty"] = "raise") -> pd.DataFrame:
         match self.data_type:
@@ -409,7 +415,7 @@ class DataBinanceVision:
             match errors:
                 case "raise": raise
                 case "empty": return pd.DataFrame()
-        return self.trades_clean_columns(df)
+        return self.clean_columns(df)
     
     def get_data_klines(self, symbol: str, fromdb: bool = HAS_DUCKDB, errors: Literal["raise", "empty"] = "raise") -> pd.DataFrame:
         if fromdb and self.period != "live":
@@ -431,7 +437,7 @@ class DataBinanceVision:
             match errors:
                 case "raise": raise
                 case "empty": return pd.DataFrame()
-        return self.klines_clean_columns(df)
+        return self.clean_columns(df)
     
     def get_data_klines_agg(self, symbol: str, interval: str, fromdb: bool = HAS_DUCKDB, errors: Literal["raise", "empty"] = "raise") -> pd.DataFrame:
         df = self.get_data_klines(symbol, fromdb, errors)
