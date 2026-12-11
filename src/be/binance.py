@@ -397,6 +397,7 @@ class DataBinanceVision:
             case "bookDepth": raise NotImplementedError()
             case "klines"   : return self._clean_columns_klines(df, columns if columns is not None else self.KLINES_CLEAN_COLUMNS)
             case "trades"   : return self._clean_columns_trades(df, columns if columns is not None else self.TRADES_CLEAN_COLUMNS)
+            case _          : raise ValueError(f"Invalid 'data_type': Must be one of 'trades', 'klines', 'bookDepth'. Got: '{self.data_type}'.")
     
     def get_data(self, symbol: str, fromdb: bool = HAS_DUCKDB, errors: Literal["raise", "empty"] = "raise") -> pd.DataFrame:
         match self.data_type:
