@@ -381,13 +381,13 @@ class DataBinanceVision:
         return df
     
     @staticmethod
-    def _clean_columns_trades(df: pd.DataFrame, columns: list[str] = TRADES_CLEAN_COLUMNS) -> pd.DataFrame:
+    def _clean_columns_trades(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
         df["volume"      ] = df.volume       * (-df.is_sell.astype(float) * 2.0 + 1.0)
         df["volume_quote"] = df.volume_quote * (-df.is_sell.astype(float) * 2.0 + 1.0)
         return df[columns]
     
     @staticmethod
-    def _clean_columns_klines(df: pd.DataFrame, columns: list[str] = KLINES_CLEAN_COLUMNS) -> pd.DataFrame:
+    def _clean_columns_klines(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
         df["volume_sell"      ] = df.volume_abs       - df.volume_buy
         df["volume_quote_sell"] = df.volume_quote_abs - df.volume_quote_buy
         return df[columns]
