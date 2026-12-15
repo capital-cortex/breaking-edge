@@ -225,14 +225,15 @@ def sharpe_ratio(pnl: pd.Series) -> float:
     periods_per_year = (365.2422 * 86400.0) / interval_seconds
     return (returns.mean() / returns_std) * float(np.sqrt(periods_per_year))
 
-def calmar_ratio(pnl: pd.Series) -> float:
+def calmar_ratio(pnl: pd.Series, compound_pct: float = 0.0) -> float:
     pnl = pnl.dropna()
     if len(pnl) < 2:
         return np.nan
     pnl = pnl - pnl.iloc[0]
     assert isinstance(pnl.index, pd.DatetimeIndex), "pnl.index must be of type DatetimeIndex."
     interval_seconds = pnl.index.to_series().diff().mean().total_seconds()
-    max_dd = (pnl.cummax() - pnl).max()
+    pnl_cummax = pnl.cummax()
+    max_dd = ((pnl_cummax - pnl) / (pnl_cummax * compound_pct * 1e-2 + 1.0)).max()
     if max_dd == 0.0:
         return np.nan
     years = interval_seconds / (365.2422 * 86400.0) * len(pnl)
