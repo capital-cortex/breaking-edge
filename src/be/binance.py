@@ -207,8 +207,8 @@ class DataBinanceVision:
     def download_data(
             self                                        ,
             symbols: list[str] | str | None = None      ,
-            migrate: bool                   = HAS_DUCKDB,
             delay  : float                  = 0.5       ,
+            migrate: bool                   = HAS_DUCKDB,
     ) -> list[bool]:
         symbols = symbols if symbols is not None else self.get_symbols()
         symbols = symbols if isinstance(symbols, list) else [symbols]
@@ -399,11 +399,11 @@ class DataBinanceVision:
             case "trades"   : return self._clean_columns_trades(df, columns if columns is not None else self.TRADES_CLEAN_COLUMNS)
             case _          : raise ValueError(f"Invalid 'data_type': Must be one of 'trades', 'klines', 'bookDepth'. Got: '{self.data_type}'.")
     
-    def get_data(self, symbol: str, fromdb: bool = HAS_DUCKDB, errors: Literal["raise", "empty"] = "raise") -> pd.DataFrame:
+    def get_data(self, symbol: str, errors: Literal["raise", "empty"] = "raise", fromdb: bool = HAS_DUCKDB) -> pd.DataFrame:
         match self.data_type:
             case "bookDepth": raise NotImplementedError()
-            case "klines"   : return self.get_data_klines(symbol, fromdb, errors)
-            case "trades"   : return self.get_data_trades(symbol,         errors)
+            case "klines"   : return self.get_data_klines(symbol, errors, fromdb)
+            case "trades"   : return self.get_data_trades(symbol, errors,       )
             case _          : raise ValueError(f"Invalid 'data_type': Must be one of 'trades', 'klines', 'bookDepth'. Got: '{self.data_type}'.")
     
     def get_data_trades(self, symbol: str, errors: Literal["raise", "empty"] = "raise") -> pd.DataFrame:
@@ -418,7 +418,7 @@ class DataBinanceVision:
                 case "empty": return pd.DataFrame()
         return self.clean_columns(df)
     
-    def get_data_klines(self, symbol: str, fromdb: bool = HAS_DUCKDB, errors: Literal["raise", "empty"] = "raise") -> pd.DataFrame:
+    def get_data_klines(self, symbol: str, errors: Literal["raise", "empty"] = "raise", fromdb: bool = HAS_DUCKDB) -> pd.DataFrame:
         if fromdb and self.period != "live":
             df = self._read_db(symbol)
             if not (np.diff(utils.get_bar_seconds(df)) == 0.0).all():
@@ -440,8 +440,8 @@ class DataBinanceVision:
                 case "empty": return pd.DataFrame()
         return self.clean_columns(df)
     
-    def get_data_klines_agg(self, symbol: str, interval: str, fromdb: bool = HAS_DUCKDB, errors: Literal["raise", "empty"] = "raise") -> pd.DataFrame:
-        df = self.get_data_klines(symbol, fromdb, errors)
+    def get_data_klines_agg(self, symbol: str, interval: str, errors: Literal["raise", "empty"] = "raise", fromdb: bool = HAS_DUCKDB) -> pd.DataFrame:
+        df = self.get_data_klines(symbol, errors, fromdb)
         if df.empty:
             return df
         return self.klines_resample(df, interval)
