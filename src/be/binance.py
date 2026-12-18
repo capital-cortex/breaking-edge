@@ -440,11 +440,16 @@ class DataBinanceVision:
                 case "empty": return pd.DataFrame()
         return self.clean_columns(df)
     
-    def get_data_klines_agg(self, symbol: str, interval: str, errors: Literal["raise", "empty"] = "raise", fromdb: bool = HAS_DUCKDB) -> pd.DataFrame:
-        df = self.get_data_klines(symbol, errors, fromdb)
+    def _get_data_agg_time(self, symbol: str, interval: str, errors: Literal["raise", "empty"], fromdb: bool) -> pd.DataFrame:
+        df = self.get_data(symbol, errors, fromdb)
         if df.empty:
             return df
-        return self.klines_resample(df, interval)
+        match self.data_type:
+            case "bookDepth": raise NotImplementedError()
+            case "klines"   :
+                return self.klines_resample(df, interval)
+            case "trades"   : raise NotImplementedError()
+            case _          : raise ValueError(f"Invalid 'data_type': Must be one of 'trades', 'klines', 'bookDepth'. Got: '{self.data_type}'.")
     
     def klines_resample(self, df: pd.DataFrame, interval: str) -> pd.DataFrame:
         return df.resample(utils.interval_to_freq(interval), label="left").agg(self.KLINES_CLEAN_AGGRULES)
