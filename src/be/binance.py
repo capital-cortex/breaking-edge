@@ -463,9 +463,14 @@ class DataBinanceVision:
             case "trades"   : raise NotImplementedError()
             case _          : raise ValueError(f"Invalid 'data_type': Must be one of 'trades', 'klines', 'bookDepth'. Got: '{self.data_type}'.")
     
-    def get_data_klines_vqbars(self, symbol: str, volume_threshold: float, drop_last: bool = True) -> pd.DataFrame:
-        df = self.get_data_klines(symbol)
-        return self.klines_resample_volume_bars(df, volume_threshold, "quote", drop_last)
+    def _get_data_agg_volume_quote(self, symbol: str, volume_threshold: float, drop_last: bool, errors: Literal["raise", "empty"], fromdb: bool) -> pd.DataFrame:
+        df = self.get_data(symbol, errors, fromdb)
+        match self.data_type:
+            case "bookDepth": raise NotImplementedError()
+            case "klines"   :
+                return self.klines_resample_volume_bars(df, volume_threshold, "quote", drop_last)
+            case "trades"   : raise NotImplementedError()
+            case _          : raise ValueError(f"Invalid 'data_type': Must be one of 'trades', 'klines', 'bookDepth'. Got: '{self.data_type}'.")
     
     def klines_resample_volume_bars(self, df: pd.DataFrame, volume_threshold: float, volume_type: Literal["asset", "quote"], drop_last: bool = True) -> pd.DataFrame:
         match volume_type:
