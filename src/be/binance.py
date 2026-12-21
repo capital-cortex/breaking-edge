@@ -454,9 +454,14 @@ class DataBinanceVision:
     def klines_resample(self, df: pd.DataFrame, interval: str) -> pd.DataFrame:
         return df.resample(utils.interval_to_freq(interval), label="left").agg(self.KLINES_CLEAN_AGGRULES)
     
-    def get_data_klines_vbars(self, symbol: str, volume_threshold: float, drop_last: bool = True) -> pd.DataFrame:
-        df = self.get_data_klines(symbol)
-        return self.klines_resample_volume_bars(df, volume_threshold, "asset", drop_last)
+    def _get_data_agg_volume(self, symbol: str, volume_threshold: float, drop_last: bool, errors: Literal["raise", "empty"], fromdb: bool) -> pd.DataFrame:
+        df = self.get_data(symbol, errors, fromdb)
+        match self.data_type:
+            case "bookDepth": raise NotImplementedError()
+            case "klines"   :
+                return self.klines_resample_volume_bars(df, volume_threshold, "asset", drop_last)
+            case "trades"   : raise NotImplementedError()
+            case _          : raise ValueError(f"Invalid 'data_type': Must be one of 'trades', 'klines', 'bookDepth'. Got: '{self.data_type}'.")
     
     def get_data_klines_vqbars(self, symbol: str, volume_threshold: float, drop_last: bool = True) -> pd.DataFrame:
         df = self.get_data_klines(symbol)
