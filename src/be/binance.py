@@ -542,6 +542,21 @@ class DataBinanceVision:
             return resampled_df[:-1]
         return resampled_df
     
+    def get_data_agg(
+            self                                                              ,
+            symbol   : str                                                    ,
+            interval : str | float                                            ,
+            aggby    : Literal["time", "volume", "volume_quote"] = "time"     ,
+            drop_last: bool                                      = True       ,
+            errors   : Literal["raise", "empty"]                  = "raise"   ,
+            fromdb   : bool                                       = HAS_DUCKDB,
+    ) -> pd.DataFrame:
+        match aggby:
+            case "time"        : return self._get_data_agg_time        (symbol, str  (interval),            errors, fromdb)
+            case "volume"      : return self._get_data_agg_volume      (symbol, float(interval), drop_last, errors, fromdb)
+            case "volume_quote": return self._get_data_agg_volume_quote(symbol, float(interval), drop_last, errors, fromdb)
+            case _             : raise ValueError(f"Invalid arg 'aggby': Must be one of 'time', 'volume', 'volume_quote'. Got: '{aggby}'.")
+    
     def migrate_data(
             self                                         ,
             symbols       : list[str] | str | None = None,
